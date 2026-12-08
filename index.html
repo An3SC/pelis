@@ -20,6 +20,15 @@
   </header>
 
   <main>
+    <div class="filter" id="filter" hidden>
+      <button class="btn secondary filter-toggle" id="filter-toggle" type="button" aria-expanded="false" aria-controls="filter-panel">🎞 Géneros</button>
+      <div class="filter-panel" id="filter-panel" hidden>
+        <p class="filter-help">Marca uno o varios: salen las pelis de cualquiera de ellos.</p>
+        <div class="filter-chips" id="filter-chips" role="group" aria-label="Géneros"></div>
+        <button class="btn ghost filter-clear" id="filter-clear" type="button" hidden>Quitar filtros</button>
+      </div>
+    </div>
+
     <section class="carousel" aria-roledescription="carrusel" aria-label="Películas recomendadas">
       <div class="track" id="track" role="list" tabindex="0"></div>
       <div class="controls" id="controls" hidden>
@@ -240,29 +249,121 @@
       fitTimer = setTimeout(fitTexts, 120);
     });
 
-    function render(data) {
-      cards = data;
+    // ===== Géneros =====
+    // Géneros conocidos: se buscan dentro de lo que escribe Amanda (sin tildes
+    // ni mayúsculas). «Terror y drama» → Terror + Drama; «Drama bélico» →
+    // Drama + Bélico; «Comedia negra» → Comedia. Lo desconocido sale tal cual.
+    var GENEROS = [
+      ["Drama", /dram/], ["Comedia", /comedi|comic/], ["Terror", /terror|horror|miedo/],
+      ["Thriller", /thriller|suspens/], ["Ciencia ficción", /ciencia ?ficcion|sci.?fi/],
+      ["Acción", /accion/], ["Aventura", /aventura/], ["Animación", /animacion|animad/],
+      ["Romance", /romance|romantic|amor/], ["Fantasía", /fantasia|fantastic/],
+      ["Musical", /musical/], ["Documental", /documental/], ["Bélico", /belic|guerra/],
+      ["Western", /western|del oeste/], ["Misterio", /misterio/], ["Crimen", /crimen|criminal|policiac|gangster/],
+      ["Histórico", /historic/], ["Biográfico", /biografic|biopic/], ["Familiar", /familiar|infantil/]
+    ];
+    function norm(s) {
+      return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    }
+    function genresOf(card) {
+      var out = [];
+      function add(g) { if (out.indexOf(g) < 0) out.push(g); }
+      String(card.genero || "").split(/\s*(?:,|\/|\+|·|&|\sy\s|\se\s|\s-\s)\s*/i).forEach(function (part) {
+        var n = norm(part);
+        if (!n) return;
+        var found = false;
+        GENEROS.forEach(function (g) { if (g[1].test(n)) { add(g[0]); found = true; } });
+        if (!found) add(part.trim().charAt(0).toUpperCase() + part.trim().slice(1));
+      });
+      return out;
+    }
+
+    var allCards = [];
+    var selected = [];
+
+    function buildFilter() {
+      var counts = {};
+      allCards.forEach(function (c) {
+        genresOf(c).forEach(function (g) { counts[g] = (counts[g] || 0) + 1; });
+      });
+      var names = Object.keys(counts).sort(function (a, b) {
+        return counts[b] - counts[a] || a.localeCompare(b, "es");
+      });
+      var box = $("filter-chips");
+      box.textContent = "";
+      names.forEach(function (g) {
+        var b = el("button", "chip filter-chip");
+        b.type = "button";
+        b.setAttribute("aria-pressed", "false");
+        b.appendChild(el("span", null, g));
+        b.appendChild(el("span", "count", String(counts[g])));
+        b.addEventListener("click", function () {
+          var k = selected.indexOf(g);
+          if (k < 0) selected.push(g); else selected.splice(k, 1);
+          b.setAttribute("aria-pressed", k < 0 ? "true" : "false");
+          applyFilter();
+        });
+        box.appendChild(b);
+      });
+      $("filter").hidden = names.length < 2;
+    }
+
+    function applyFilter() {
+      var list = !selected.length ? allCards : allCards.filter(function (c) {
+        return genresOf(c).some(function (g) { return selected.indexOf(g) >= 0; });
+      });
+      $("filter-toggle").textContent = "🎞 Géneros" + (selected.length ? " (" + selected.length + ")" : "");
+      $("filter-clear").hidden = !selected.length;
+      showCards(list);
+    }
+
+    $("filter-toggle").addEventListener("click", function () {
+      var panel = $("filter-panel");
+      panel.hidden = !panel.hidden;
+      this.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    $("filter-clear").addEventListener("click", function () {
+      selected = [];
+      $("filter-chips").querySelectorAll("[aria-pressed]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+      applyFilter();
+    });
+
+    // ===== Pintar tarjetas =====
+    function showCards(list) {
+      cards = list;
       track.textContent = "";
       slides = cards.map(function (c, i) { return buildSlide(c, i, cards.length); });
       slides.forEach(function (s) { track.appendChild(s); });
+      track.scrollLeft = 0;
 
       if (!slides.length) {
-        message.textContent = "Todavía no hay pelis en la estantería. ¡Vuelve pronto!";
+        message.hidden = false;
+        message.textContent = allCards.length
+          ? "No hay pelis con esos géneros."
+          : "Todavía no hay pelis en la estantería. ¡Vuelve pronto!";
+        controls.hidden = true;
+        hint.hidden = true;
         return;
       }
       message.hidden = true;
       controls.hidden = false;
-      hint.hidden = false;
+      hint.hidden = slides.length < 2;
       setActive(0);
       fitTexts();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTexts);
+    }
 
-      var ticking = false;
-      track.addEventListener("scroll", function () {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(function () { setActive(nearestSlide()); ticking = false; });
-      }, { passive: true });
+    var ticking = false;
+    track.addEventListener("scroll", function () {
+      if (ticking || !slides.length) return;
+      ticking = true;
+      requestAnimationFrame(function () { setActive(nearestSlide()); ticking = false; });
+    }, { passive: true });
+
+    function render(data) {
+      allCards = data;
+      buildFilter();
+      showCards(allCards);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTexts);
     }
 
     $("prev").addEventListener("click", function () { goTo(current - 1); });
