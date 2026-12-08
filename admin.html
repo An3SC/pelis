@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Videoclub · Mostrador (admin)</title>
+  <meta name="theme-color" content="#120b1f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎞️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="sign">
+    <h1>MOSTRADOR</h1>
+    <p>Gestión del videoclub</p>
+    <div class="stripes" aria-hidden="true"></div>
+  </header>
+
+  <div class="admin-wrap">
+
+    <!-- 1. Pegar el token (solo la primera vez en cada móvil) -->
+    <section class="panel hidden" id="setup">
+      <h2>Llave del videoclub</h2>
+      <p>Pega aquí tu <strong>token de GitHub</strong> (fine-grained, solo para el repo <em>pelis</em>, permiso <em>Contents: Read and write</em>). Se guarda únicamente en este dispositivo.</p>
+      <form id="token-form" autocomplete="off">
+        <label for="token">Token</label>
+        <input type="password" id="token" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <div class="row">
+          <button class="btn" type="submit" id="token-save">Entrar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. Formulario de tarjeta -->
+    <section class="panel hidden" id="editor">
+      <h2 id="form-title">Nueva peli</h2>
+      <form id="card-form" novalidate>
+        <label for="f-titulo">Título</label>
+        <input type="text" id="f-titulo" maxlength="120" required>
+
+        <label for="f-descripcion">Por qué la recomiendas</label>
+        <textarea id="f-descripcion" maxlength="1500"></textarea>
+
+        <label for="f-fecha">Fecha</label>
+        <input type="date" id="f-fecha" required>
+
+        <label for="f-imagen">Foto o carátula</label>
+        <input type="file" id="f-imagen" accept="image/*">
+        <p class="small" id="img-help">Se reduce automáticamente a 1000 px antes de subirla.</p>
+        <div class="preview hidden" id="preview"><img id="preview-img" alt="Vista previa de la imagen"></div>
+
+        <div class="row">
+          <button class="btn" type="submit" id="save-btn">Guardar</button>
+          <button class="btn ghost hidden" type="button" id="cancel-btn">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. Lista de tarjetas -->
+    <section class="panel hidden" id="list-panel">
+      <h2>En la estantería</h2>
+      <p class="small" id="list-msg">Cargando…</p>
+      <ul class="list" id="list"></ul>
+      <div class="row">
+        <button class="btn secondary" type="button" id="reload-btn">Recargar</button>
+        <a class="btn ghost" href="./" target="_blank" rel="noopener">Ver la web</a>
+      </div>
+    </section>
+
+    <!-- 4. Seguridad -->
+    <section class="panel hidden" id="danger">
+      <h2>Este dispositivo</h2>
+      <p class="small">Si dejas de usar este móvil o crees que alguien ha visto tu token, bórralo de aquí (y revócalo en GitHub).</p>
+      <div class="row">
+        <button class="btn danger" type="button" id="logout-btn">Borrar token de este dispositivo</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite" hidden>
+    <button class="close" type="button" id="status-close" aria-label="Cerrar aviso">×</button>
+    <span id="status-text"></span>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // ===== Configuración del repositorio (sin secretos) =====
+    var OWNER = "An3SC";
+    var REPO = "pelis";
+    var BRANCH = "main";
+    var CARDS_PATH = "cards.json";
+    var TOKEN_KEY = "pelis_admin_token";
+    var MAX_SIZE = 1000;      // px del lado mayor
+    var API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/";
+    var RAW = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/";
+
+    var $ = function (id) { return document.getElementById(id); };
+    var state = { cards: [], editingId: null, image: null, busy: false };
+
+    // ===== Estado / avisos =====
+    var statusTimer = null;
+    function setStatus(kind, text) {
+      clearTimeout(statusTimer);
+      var box = $("status");
+      box.className = "status " + kind;
+      $("status-text").textContent = text;
+      box.hidden = false;
+      if (kind === "ok") statusTimer = setTimeout(function () { box.hidden = true; }, 9000);
+    }
+    $("status-close").addEventListener("click", function () { $("status").hidden = true; });
+
+    function setBusy(b) {
+      state.busy = b;
+      document.querySelectorAll("button, input, textarea").forEach(function (el) {
+        if (el.id !== "status-close") el.disabled = b;
+      });
+    }
+    window.addEventListener("beforeunload", function (e) {
+      if (state.busy) { e.preventDefault(); e.returnValue = ""; }
+    });
+
+    // ===== Base64 seguro para UTF-8 (tildes, eñes, emojis) =====
+    function bytesToB64(bytes) {
+      var bin = "";
+      for (var i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    }
+    function utf8ToB64(str) { return bytesToB64(new TextEncoder().encode(str)); }
+    function b64ToUtf8(b64) {
+      var bin = atob(String(b64).replace(/\s/g, ""));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+
+    // ===== API de GitHub =====
+    function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
+
+    function ApiError(status, msg) {
+      var e = new Error(msg);
+      e.status = status;
+      return e;
+    }
+
+    function api(path, options, token) {
+      options = options || {};
+      var headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + (token || getToken()),
+        "X-GitHub-Api-Version": "2022-11-28"
+      };
+      if (options.body) headers["Content-Type"] = "application/json";
+      var url = API + path.split("/").map(encodeURIComponent).join("/");
+      if (!options.method || options.method === "GET") url += "?ref=" + BRANCH + "&_=" + Date.now();
+      return fetch(url, {
+        method: options.method || "GET",
+        headers: headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        cache: "no-store"
+      }).catch(function () {
+        throw ApiError(0, "Sin conexión. Revisa el wifi o los datos e inténtalo otra vez.");
+      }).then(function (r) {
+        if (r.ok) return r.status === 204 ? null : r.json();
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          throw ApiError(r.status, body.message || ("HTTP " + r.status));
+        });
+      });
+    }
+
+    function friendly(err) {
+      var s = err && err.status;
+      var m = (err && err.message) || "";
+      if (s === 0) return m;
+      if (s === 401) return "El token no es válido o ha caducado. Bórralo y pega uno nuevo.";
+      if (s === 403 && /rate limit/i.test(m)) return "GitHub nos pide esperar un poco (límite de peticiones). Prueba en unos minutos.";
+      if (s === 403) return "El token no tiene permiso para escribir. Debe tener «Contents: Read and write» en el repo pelis.";
+      if (s === 404) return "No encuentro el repositorio " + OWNER + "/" + REPO + " o el token no tiene acceso a él.";
+      if (s === 409 || s === 422 && /sha/i.test(m)) return "Alguien ha cambiado las tarjetas a la vez. Pulsa «Recargar» y vuelve a intentarlo.";
+      if (s === 413 || /too large/i.test(m)) return "La imagen es demasiado grande. Prueba con otra.";
+      return "Error: " + m;
+    }
+
+    function readCards(token) {
+      return api(CARDS_PATH, null, token).then(function (file) {
+        var data = JSON.parse(b64ToUtf8(file.content));
+        if (!Array.isArray(data)) throw ApiError(-1, "cards.json no tiene el formato esperado");
+        return { cards: data, sha: file.sha };
+      }, function (err) {
+        if (err.status === 404) {
+          // ¿No existe el archivo o no existe el repo? Lo distinguimos mirando la raíz.
+          return api("", null, token).then(function () { return { cards: [], sha: null }; });
+        }
+        throw err;
+      });
+    }
+
+    function isConflict(err) {
+      return err.status === 409 || (err.status === 422 && /sha/i.test(err.message));
+    }
+
+    // Lee la versión más reciente, aplica el cambio y guarda con su sha.
+    // Si otra persona guardó entre medias (conflicto), repite con los datos nuevos.
+    function updateCards(mutate, message, attempt) {
+      attempt = attempt || 0;
+      return readCards().then(function (cur) {
+        var next = mutate(JSON.parse(JSON.stringify(cur.cards)));
+        var body = {
+          message: message,
+          content: utf8ToB64(JSON.stringify(next, null, 2) + "\n"),
+          branch: BRANCH
+        };
+        if (cur.sha) body.sha = cur.sha;
+        return api(CARDS_PATH, { method: "PUT", body: body }).then(function () {
+          state.cards = next;
+          return next;
+        });
+      }).catch(function (err) {
+        if (isConflict(err) && attempt < 2) return updateCards(mutate, message, attempt + 1);
+        throw err;
+      });
+    }
+
+    function uploadImage(id, b64) {
+      var path = "img/" + id + "-" + Date.now() + ".jpg";
+      return api(path, {
+        method: "PUT",
+        body: { message: "Imagen para " + id, content: b64, branch: BRANCH }
+      }).then(function () { return path; });
+    }
+
+    // Borra un archivo de img/ (necesita su sha actual). Silencioso si ya no existe.
+    function deleteImage(path) {
+      if (!/^img\/[\w.\-]+$/.test(path || "")) return Promise.resolve();
+      return api(path).then(function (file) {
+        return api(path, {
+          method: "DELETE",
+          body: { message: "Borrar " + path, sha: file.sha, branch: BRANCH }
+        });
+      }).catch(function (err) {
+        if (err.status !== 404) console.warn("No se pudo borrar", path, err);
+      });
+    }
+
+    // ===== Imágenes: redimensionar y comprimir en el navegador =====
+    function loadImage(file) {
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () { resolve({ img: img, url: url }); };
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          reject(new Error("No puedo leer esa imagen. Prueba con una foto JPG o PNG."));
+        };
+        img.src = url;
+      });
+    }
+
+    function canvasToBlob(canvas, quality) {
+      return new Promise(function (resolve, reject) {
+        canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error("No se pudo comprimir la imagen")); },
+          "image/jpeg", quality);
+      });
+    }
+
+    function processImage(file) {
+      return loadImage(file).then(function (res) {
+        var img = res.img;
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var scale = Math.min(1, MAX_SIZE / Math.max(w, h));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";                 // fondo para PNG con transparencia
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(res.url);
+        return canvasToBlob(canvas, 0.82).then(function (blob) {
+          return blob.size > 600 * 1024 ? canvasToBlob(canvas, 0.68) : blob;
+        });
+      }).then(function (blob) {
+        return blob.arrayBuffer().then(function (buf) {
+          return { blob: blob, b64: bytesToB64(new Uint8Array(buf)), preview: URL.createObjectURL(blob) };
+        });
+      });
+    }
+
+    // ===== Utilidades =====
+    function today() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function newId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID().slice(0, 8);
+      return Math.random().toString(36).slice(2, 10);
+    }
+    function formatDate(iso) {
+      var p = String(iso || "").split("-");
+      if (p.length !== 3) return "";
+      var d = new Date(+p[0], +p[1] - 1, +p[2]);
+      return isNaN(d) ? "" : d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+    }
+    function setThumb(img, path) {
+      if (!/^img\/[\w.\-]+$/.test(path || "")) return;
+      // Primero la copia publicada en Pages; si aún no está, la del repo.
+      img.src = path;
+      img.onerror = function () { img.onerror = null; img.src = RAW + path; };
+    }
+
+    // ===== Pintar la lista (siempre con textContent) =====
+    function renderList() {
+      var list = $("list");
+      list.textContent = "";
+      var cards = state.cards.slice().sort(function (a, b) {
+        return String(b.fecha || "").localeCompare(String(a.fecha || ""));
+      });
+      $("list-msg").textContent = cards.length
+        ? cards.length + (cards.length === 1 ? " peli" : " pelis") + " en la web."
+        : "Aún no hay ninguna peli. ¡Añade la primera!";
+
+      cards.forEach(function (card) {
+        var li = document.createElement("li");
+        li.className = "item";
+
+        var img = document.createElement("img");
+        img.alt = "";
+        img.loading = "lazy";
+        setThumb(img, card.imagen);
+
+        var info = document.createElement("div");
+        info.className = "info";
+        var strong = document.createElement("strong");
+        strong.textContent = card.titulo || "Sin título";
+        var span = document.createElement("span");
+        span.textContent = formatDate(card.fecha);
+        info.appendChild(strong);
+        info.appendChild(span);
+
+        var actions = document.createElement("div");
+        actions.className = "actions";
+        var edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "btn secondary";
+        edit.textContent = "Editar";
+        edit.addEventListener("click", function () { startEdit(card.id); });
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn danger";
+        del.textContent = "Borrar";
+        del.addEventListener("click", function () { removeCard(card.id); });
+        actions.appendChild(edit);
+        actions.appendChild(del);
+
+        li.appendChild(img);
+        li.appendChild(info);
+        li.appendChild(actions);
+        list.appendChild(li);
+      });
+    }
+
+    function loadList() {
+      $("list-msg").textContent = "Cargando…";
+      return readCards().then(function (res) {
+        state.cards = res.cards;
+        renderList();
+      }).catch(function (err) {
+        $("list-msg").textContent = "No se ha podido cargar la lista.";
+        setStatus("error", friendly(err));
+      });
+    }
+
+    // ===== Formulario =====
+    function resetForm() {
+      state.editingId = null;
+      state.image = null;
+      $("card-form").reset();
+      $("f-fecha").value = today();
+      $("form-title").textContent = "Nueva peli";
+      $("save-btn").textContent = "Guardar";
+      $("cancel-btn").classList.add("hidden");
+      $("preview").classList.add("hidden");
+      $("preview-img").removeAttribute("src");
+    }
+
+    function startEdit(id) {
+      var card = state.cards.find(function (c) { return c.id === id; });
+      if (!card) return;
+      resetForm();
+      state.editingId = id;
+      $("f-titulo").value = card.titulo || "";
+      $("f-descripcion").value = card.descripcion || "";
+      $("f-fecha").value = card.fecha || today();
+      $("form-title").textContent = "Editar peli";
+      $("save-btn").textContent = "Guardar cambios";
+      $("cancel-btn").classList.remove("hidden");
+      if (card.imagen) {
+        setThumb($("preview-img"), card.imagen);
+        $("preview").classList.remove("hidden");
+      }
+      $("editor").scrollIntoView({ behavior: "smooth" });
+    }
+
+    $("cancel-btn").addEventListener("click", resetForm);
+
+    $("f-imagen").addEventListener("change", function () {
+      var file = this.files && this.files[0];
+      state.image = null;
+      if (!file) return;
+      $("img-help").textContent = "Preparando la imagen…";
+      processImage(file).then(function (res) {
+        state.image = res;
+        $("preview-img").onerror = null;
+        $("preview-img").src = res.preview;
+        $("preview").classList.remove("hidden");
+        $("img-help").textContent = "Lista: " + Math.round(res.blob.size / 1024) + " KB.";
+      }).catch(function (err) {
+        $("f-imagen").value = "";
+        $("img-help").textContent = err.message;
+      });
+    });
+
+    $("card-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (state.busy) return;
+
+      var titulo = $("f-titulo").value.trim();
+      var descripcion = $("f-descripcion").value.trim();
+      var fecha = $("f-fecha").value || today();
+      var editingId = state.editingId;
+      var image = state.image;
+
+      if (!titulo) { setStatus("error", "Falta el título."); $("f-titulo").focus(); return; }
+      if (!editingId && !image) {
+        setStatus("error", $("f-imagen").files.length ? "Espera a que la imagen esté lista." : "Falta la foto.");
+        return;
+      }
+
+      var id = editingId || newId();
+      var oldImage = null;
+      var newPath = null;
+      setBusy(true);
+      setStatus("saving", image ? "Guardando… subiendo la foto." : "Guardando…");
+
+      var step = image ? uploadImage(id, image.b64) : Promise.resolve(null);
+      step.then(function (path) {
+        newPath = path;
+        setStatus("saving", "Guardando… actualizando la estantería.");
+        return updateCards(function (cards) {
+          if (editingId) {
+            var card = cards.find(function (c) { return c.id === editingId; });
+            if (!card) throw ApiError(-1, "Esa peli ya no existe (quizá la borraron desde otro móvil).");
+            oldImage = card.imagen;
+            card.titulo = titulo;
+            card.descripcion = descripcion;
+            card.fecha = fecha;
+            if (newPath) card.imagen = newPath;
+          } else {
+            cards.push({ id: id, titulo: titulo, descripcion: descripcion, imagen: newPath, fecha: fecha });
+          }
+          return cards;
+        }, (editingId ? "Editar: " : "Nueva peli: ") + titulo);
+      }).then(function () {
+        // La foto antigua ya no se usa: la quitamos del repo
+        if (newPath && oldImage && oldImage !== newPath) return deleteImage(oldImage);
+      }).then(function () {
+        setBusy(false);
+        resetForm();
+        renderList();
+        setStatus("ok", "¡Guardado! La web pública tarda 1 o 2 minutos en mostrar el cambio.");
+      }).catch(function (err) {
+        // Si la foto subió pero la lista no, no dejamos la foto huérfana
+        var cleanup = newPath ? deleteImage(newPath) : Promise.resolve();
+        cleanup.then(function () {
+          setBusy(false);
+          setStatus("error", err.status === -1 ? err.message : friendly(err));
+        });
+      });
+    });
+
+    function removeCard(id) {
+      if (state.busy) return;
+      var card = state.cards.find(function (c) { return c.id === id; });
+      if (!card) return;
+      if (!confirm("¿Borrar «" + (card.titulo || "Sin título") + "» de la web?")) return;
+
+      var image = null;
+      setBusy(true);
+      setStatus("saving", "Borrando…");
+      updateCards(function (cards) {
+        var found = cards.find(function (c) { return c.id === id; });
+        image = found ? found.imagen : null;
+        return cards.filter(function (c) { return c.id !== id; });
+      }, "Borrar: " + (card.titulo || id)).then(function (cards) {
+        var stillUsed = cards.some(function (c) { return c.imagen === image; });
+        if (image && !stillUsed) return deleteImage(image);
+      }).then(function () {
+        setBusy(false);
+        if (state.editingId === id) resetForm();
+        renderList();
+        setStatus("ok", "Borrada. La web pública tarda 1 o 2 minutos en actualizarse.");
+      }).catch(function (err) {
+        setBusy(false);
+        setStatus("error", friendly(err));
+      });
+    }
+
+    $("reload-btn").addEventListener("click", function () { if (!state.busy) loadList(); });
+
+    // ===== Token =====
+    function showApp(loggedIn) {
+      $("setup").classList.toggle("hidden", loggedIn);
+      ["editor", "list-panel", "danger"].forEach(function (id) {
+        $(id).classList.toggle("hidden", !loggedIn);
+      });
+    }
+
+    $("token-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var token = $("token").value.trim();
+      if (!token) return;
+      setBusy(true);
+      setStatus("saving", "Comprobando el token…");
+      readCards(token).then(function (res) {
+        localStorage.setItem(TOKEN_KEY, token);
+        $("token").value = "";
+        state.cards = res.cards;
+        setBusy(false);
+        showApp(true);
+        resetForm();
+        renderList();
+        setStatus("ok", "¡Dentro! El token queda guardado solo en este dispositivo.");
+      }).catch(function (err) {
+        setBusy(false);
+        setStatus("error", friendly(err));
+      });
+    });
+
+    $("logout-btn").addEventListener("click", function () {
+      if (!confirm("¿Borrar el token de este dispositivo? Tendrás que pegarlo otra vez para editar.")) return;
+      localStorage.removeItem(TOKEN_KEY);
+      state.cards = [];
+      $("list").textContent = "";
+      resetForm();
+      showApp(false);
+      setStatus("ok", "Token borrado de este dispositivo.");
+    });
+
+    // ===== Arranque =====
+    if (getToken()) {
+      showApp(true);
+      resetForm();
+      loadList();
+    } else {
+      showApp(false);
+    }
+  })();
+  </script>
+</body>
+</html>

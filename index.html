@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Videoclub · Pelis recomendadas</title>
+  <meta name="description" content="Las películas que te recomendamos, como en el videoclub de toda la vida.">
+  <meta name="theme-color" content="#120b1f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📼</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="sign">
+    <h1>VIDEOCLUB</h1>
+    <p>Pelis recomendadas</p>
+    <div class="stripes" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <section class="carousel" aria-roledescription="carrusel" aria-label="Películas recomendadas">
+      <div class="track" id="track" role="list" tabindex="0"></div>
+      <div class="controls" id="controls" hidden>
+        <button class="btn arrow" id="prev" type="button" aria-label="Película anterior">◀</button>
+        <span class="counter" id="counter" aria-live="polite"></span>
+        <button class="btn arrow" id="next" type="button" aria-label="Película siguiente">▶</button>
+      </div>
+      <p class="hint" id="hint" hidden>Desliza para ver más ▸▸</p>
+    </section>
+    <div class="message" id="message">Rebobinando cintas…</div>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var track = document.getElementById("track");
+    var controls = document.getElementById("controls");
+    var counter = document.getElementById("counter");
+    var hint = document.getElementById("hint");
+    var message = document.getElementById("message");
+    var slides = [];
+    var current = 0;
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      var parts = String(iso).split("-");
+      if (parts.length !== 3) return "";
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d)) return "";
+      return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    // Solo rutas del propio repo o https: nada de javascript:, data:, etc.
+    function safeSrc(src) {
+      src = String(src || "");
+      if (/^img\/[\w.\-]+$/.test(src) || /^https:\/\//.test(src)) return src;
+      return "";
+    }
+
+    function buildSlide(card, index, total) {
+      var li = document.createElement("article");
+      li.className = "slide";
+      li.setAttribute("role", "listitem");
+      li.setAttribute("aria-roledescription", "diapositiva");
+      li.setAttribute("aria-label", (index + 1) + " de " + total);
+
+      var box = document.createElement("div");
+      box.className = "vhs";
+
+      var poster = document.createElement("div");
+      poster.className = "poster";
+      var src = safeSrc(card.imagen);
+      if (src) {
+        var img = document.createElement("img");
+        img.src = src;
+        img.alt = "Imagen de " + (card.titulo || "la película");
+        img.loading = index < 2 ? "eager" : "lazy";
+        img.decoding = "async";
+        poster.appendChild(img);
+      }
+      var date = formatDate(card.fecha);
+      if (date) {
+        var sticker = document.createElement("span");
+        sticker.className = "sticker";
+        sticker.textContent = date;
+        poster.appendChild(sticker);
+      }
+
+      var band = document.createElement("div");
+      band.className = "band";
+      band.setAttribute("aria-hidden", "true");
+
+      var body = document.createElement("div");
+      body.className = "body";
+      var h2 = document.createElement("h2");
+      h2.textContent = card.titulo || "Sin título";
+      var p = document.createElement("p");
+      p.className = "desc";
+      p.textContent = card.descripcion || "";
+      body.appendChild(h2);
+      body.appendChild(p);
+
+      box.appendChild(poster);
+      box.appendChild(band);
+      box.appendChild(body);
+      li.appendChild(box);
+      return li;
+    }
+
+    function setActive(i) {
+      current = Math.max(0, Math.min(i, slides.length - 1));
+      slides.forEach(function (s, n) { s.classList.toggle("is-active", n === current); });
+      counter.textContent = (current + 1) + " / " + slides.length;
+    }
+
+    function goTo(i) {
+      i = Math.max(0, Math.min(i, slides.length - 1));
+      var s = slides[i];
+      track.scrollTo({ left: s.offsetLeft - (track.clientWidth - s.clientWidth) / 2 });
+    }
+
+    function nearestSlide() {
+      var center = track.scrollLeft + track.clientWidth / 2;
+      var best = 0, bestDist = Infinity;
+      slides.forEach(function (s, n) {
+        var d = Math.abs(s.offsetLeft + s.clientWidth / 2 - center);
+        if (d < bestDist) { bestDist = d; best = n; }
+      });
+      return best;
+    }
+
+    function render(cards) {
+      track.textContent = "";
+      cards.sort(function (a, b) { return String(b.fecha || "").localeCompare(String(a.fecha || "")); });
+      slides = cards.map(function (c, i) { return buildSlide(c, i, cards.length); });
+      slides.forEach(function (s) { track.appendChild(s); });
+
+      if (!slides.length) {
+        message.textContent = "Todavía no hay pelis en la estantería. ¡Vuelve pronto!";
+        return;
+      }
+      message.hidden = true;
+      controls.hidden = false;
+      hint.hidden = slides.length < 2;
+      setActive(0);
+
+      var ticking = false;
+      track.addEventListener("scroll", function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () { setActive(nearestSlide()); ticking = false; });
+      }, { passive: true });
+    }
+
+    document.getElementById("prev").addEventListener("click", function () { goTo(current - 1); });
+    document.getElementById("next").addEventListener("click", function () { goTo(current + 1); });
+    track.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") { e.preventDefault(); goTo(current + 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1); }
+    });
+
+    // Leer desde Pages evitando la caché del navegador y del CDN
+    fetch("cards.json?v=" + Date.now(), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) { render(Array.isArray(data) ? data : []); })
+      .catch(function () {
+        message.textContent = "Uy, la cinta se ha enganchado. Recarga la página en un momento.";
+      });
+  })();
+  </script>
+</body>
+</html>

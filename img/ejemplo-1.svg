@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b0f4c"/><stop offset="1" stop-color="#ff3fa4"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#g)"/>
+  <g fill="none" stroke="#ffd23f" stroke-width="6" opacity=".55">
+    <line x1="0" y1="560" x2="600" y2="560"/><line x1="0" y1="610" x2="600" y2="610"/>
+    <line x1="0" y1="670" x2="600" y2="670"/><line x1="0" y1="745" x2="600" y2="745"/>
+    <line x1="0" y1="840" x2="600" y2="840"/>
+    <line x1="300" y1="560" x2="-200" y2="900"/><line x1="300" y1="560" x2="100" y2="900"/>
+    <line x1="300" y1="560" x2="500" y2="900"/><line x1="300" y1="560" x2="800" y2="900"/>
+  </g>
+  <circle cx="300" cy="400" r="150" fill="#ffd23f"/>
+  <g fill="#2b0f4c"><rect x="120" y="390" width="360" height="12"/><rect x="120" y="430" width="360" height="16"/><rect x="120" y="474" width="360" height="22"/></g>
+  <text x="300" y="250" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="64" fill="#fff6e5" letter-spacing="4">88 MPH</text>
+</svg>
