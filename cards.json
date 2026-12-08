@@ -99,7 +99,10 @@
     "recomendacion": "Un clásico imprescindible del cine bélico Obligatoria para dos profesionales de la historia como vosotros.",
     "imagen": "img/c977ca17-1796745149993.jpg",
     "genero": "Drama bélico",
-    "fuente": "https://es.wikipedia.org/wiki/Id%C3%AD_i_Smotr%C3%AD"
+    "fuente": "https://es.wikipedia.org/wiki/Id%C3%AD_i_Smotr%C3%AD",
+    "plataformas": [
+      "Filmin"
+    ]
   },
   {
     "id": "444fb144",
