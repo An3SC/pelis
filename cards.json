@@ -90,7 +90,11 @@
     "recomendacion": "Para que veáis lo que pudo ser y no fue. Por suerte, vuestra boda fue bastante más pacífica y Andrea no tenía ningún trapo sucio que sacar.",
     "imagen": "img/a931a522-1796745733633.jpg",
     "genero": "Comedia negra",
-    "fuente": "https://es.wikipedia.org/wiki/The_Drama_(pel%C3%ADcula)"
+    "fuente": "https://es.wikipedia.org/wiki/The_Drama_(pel%C3%ADcula)",
+    "plataformas": [
+      "Max",
+      "Movistar Plus+"
+    ]
   },
   {
     "id": "c977ca17",
