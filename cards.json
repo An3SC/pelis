@@ -5,12 +5,5 @@
     "descripcion": "Un adolescente, un científico despistado y un coche que viaja en el tiempo. Aventura, humor y una banda sonora que se te queda pegada. Perfecta para una noche de sofá y palomitas.",
     "imagen": "img/ejemplo-1.svg",
     "fecha": "2026-12-08"
-  },
-  {
-    "id": "ejemplo-3",
-    "titulo": "Amélie",
-    "descripcion": "Una camarera de París decide arreglar en secreto la vida de quienes la rodean. Colores cálidos, mucha ternura y un toque de magia cotidiana. Ideal para verla en versión original con subtítulos.",
-    "imagen": "img/ejemplo-3.svg",
-    "fecha": "2026-11-24"
   }
 ]
