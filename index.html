@@ -45,7 +45,7 @@
         <h2 id="d-titulo"></h2>
 
         <div class="note" id="d-note" hidden>
-          <h3>Por qué te la recomiendo</h3>
+          <h3>Por qué os la recomiendo</h3>
           <p class="desc" id="d-reco"></p>
         </div>
 
@@ -124,7 +124,7 @@
       var r = reco(card);
       if (r) {
         var note = el("div", "note");
-        note.appendChild(el("h3", null, "Por qué te la recomiendo"));
+        note.appendChild(el("h3", null, "Por qué os la recomiendo"));
         note.appendChild(el("p", "desc clamp", r));
         body.appendChild(note);
       } else if (text(card.sinopsis)) {
