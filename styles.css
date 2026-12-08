@@ -565,9 +565,10 @@ label.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--pi
 .filter {
   max-width: 420px;
   margin: 14px auto 0;
-  padding: 0 16px;
-  text-align: center;
+  padding: 0 22px;
+  text-align: right;
 }
+.filter-panel { text-align: center; }
 .filter-toggle { min-height: 42px; padding: 8px 16px; font-size: .9rem; }
 .filter-panel {
   margin-top: 12px;
@@ -595,14 +596,16 @@ label.filter-chip {
   cursor: pointer;
   user-select: none;
 }
+/* La casilla existe (accesible) pero no se ve: lo que cambia es el color */
 label.filter-chip input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--pink);
-  cursor: pointer;
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
-label.filter-chip:has(input:checked) { background: var(--yellow); box-shadow: 3px 3px 0 var(--pink); }
+label.filter-chip { position: relative; padding: 8px 14px; transition: background .15s, color .15s; }
+label.filter-chip:has(input:checked) { background: var(--pink); color: #fff; box-shadow: 3px 3px 0 var(--yellow); }
 label.filter-chip:has(input:focus-visible) { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .filter-clear { margin-top: 12px; min-height: 40px; font-size: .85rem; }
 
