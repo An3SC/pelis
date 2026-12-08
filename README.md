@@ -1,4 +1,4 @@
-# 📼 Videoclub · Pelis recomendadas
+# 📼 Videoclub de Andrea y Iago
 
 Web de recomendaciones de películas para amigos, pensada para abrirse desde el móvil con un QR.
 

@@ -38,6 +38,7 @@ body {
 }
 .sign h1 {
   margin: 0;
+  line-height: 1.05;
   font-family: var(--font-title);
   font-weight: 400;
   font-size: clamp(2rem, 11vw, 3.6rem);
@@ -49,6 +50,18 @@ body {
     0 0 28px var(--pink),
     0 0 48px var(--pink);
   animation: flicker 6s infinite;
+}
+.sign h1 .sub {
+  display: block;
+  margin-top: 6px;
+  font-size: .48em;
+  letter-spacing: .03em;
+  color: #fff;
+  text-shadow:
+    0 0 4px #fff,
+    0 0 10px var(--cyan),
+    0 0 24px var(--cyan),
+    0 0 40px var(--cyan);
 }
 .sign p {
   margin: 6px 0 0;
@@ -265,12 +278,15 @@ body.no-scroll { overflow: hidden; }
 .detail-scroll {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;   /* solo scroll vertical */
   overflow-y: auto;
+  touch-action: pan-y;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 .detail-poster {
   position: relative;
+  overflow: hidden;
   background: var(--card-ink);
 }
 .detail-poster img {
@@ -279,7 +295,9 @@ body.no-scroll { overflow: hidden; }
   max-height: 62svh;
   object-fit: cover;
 }
-.detail-body { padding: 16px 18px 28px; }
+.detail-body { padding: 16px 18px 28px; overflow: hidden; }
+.detail .sticker { right: 10px; }
+.detail { overscroll-behavior: contain; touch-action: pan-y; }
 .detail-body > * + * { margin-top: 18px; }
 .detail-close {
   position: absolute;
