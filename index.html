@@ -27,20 +27,56 @@
         <span class="counter" id="counter" aria-live="polite"></span>
         <button class="btn arrow" id="next" type="button" aria-label="Película siguiente">▶</button>
       </div>
-      <p class="hint" id="hint" hidden>Desliza para ver más ▸▸</p>
+      <p class="hint" id="hint" hidden>Desliza ▸▸ · Toca para abrir</p>
     </section>
     <div class="message" id="message">Rebobinando cintas…</div>
   </main>
+
+  <!-- Vista ampliada de una peli -->
+  <dialog class="detail" id="detail" aria-labelledby="d-titulo">
+    <button class="detail-close" id="d-close" type="button" aria-label="Cerrar">✕</button>
+    <div class="detail-scroll">
+      <div class="detail-poster">
+        <img id="d-img" alt="">
+        <span class="sticker" id="d-genero" hidden></span>
+      </div>
+      <div class="band" aria-hidden="true"></div>
+      <div class="detail-body">
+        <h2 id="d-titulo"></h2>
+
+        <div class="note" id="d-note" hidden>
+          <h3>Por qué te la recomiendo</h3>
+          <p class="desc" id="d-reco"></p>
+        </div>
+
+        <section id="d-sin-wrap" hidden>
+          <h3>Sinopsis</h3>
+          <p class="desc" id="d-sinopsis"></p>
+          <a class="credit" id="d-credit" target="_blank" rel="noopener" hidden>Sinopsis basada en Wikipedia (CC BY-SA)</a>
+        </section>
+
+        <section>
+          <h3>Dónde verla</h3>
+          <ul class="chips" id="d-plataformas"></ul>
+          <a class="btn secondary watch" id="d-justwatch" target="_blank" rel="noopener">Ver dónde está ahora ↗</a>
+          <p class="credit">Disponibilidad actualizada en JustWatch (puede cambiar).</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
 
   <script>
   (function () {
     "use strict";
 
-    var track = document.getElementById("track");
-    var controls = document.getElementById("controls");
-    var counter = document.getElementById("counter");
-    var hint = document.getElementById("hint");
-    var message = document.getElementById("message");
+    var $ = function (id) { return document.getElementById(id); };
+    var track = $("track");
+    var controls = $("controls");
+    var counter = $("counter");
+    var hint = $("hint");
+    var message = $("message");
+    var dialog = $("detail");
+    var cards = [];
     var slides = [];
     var current = 0;
 
@@ -50,92 +86,116 @@
       if (/^img\/[\w.\-]+$/.test(src) || /^https:\/\//.test(src)) return src;
       return "";
     }
+    function text(v) { return String(v || "").trim(); }
+    function reco(card) { return text(card.recomendacion || card.descripcion); }
+    function el(tag, cls, txt) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (txt != null) e.textContent = txt;
+      return e;
+    }
 
+    // ===== Tarjeta del carrusel: imagen, género, título y la recomendación =====
     function buildSlide(card, index, total) {
-      var li = document.createElement("article");
-      li.className = "slide";
-      li.setAttribute("role", "listitem");
-      li.setAttribute("aria-roledescription", "diapositiva");
-      li.setAttribute("aria-label", (index + 1) + " de " + total);
+      var slide = el("article", "slide");
+      slide.setAttribute("role", "listitem");
+      slide.setAttribute("aria-roledescription", "diapositiva");
+      slide.setAttribute("aria-label", (index + 1) + " de " + total);
 
-      var box = document.createElement("div");
-      box.className = "vhs";
+      var box = el("div", "vhs");
+      box.setAttribute("role", "button");
+      box.tabIndex = 0;
+      box.setAttribute("aria-label", "Abrir " + (card.titulo || "la película"));
 
-      var poster = document.createElement("div");
-      poster.className = "poster";
+      var poster = el("div", "poster");
       var src = safeSrc(card.imagen);
       if (src) {
-        var img = document.createElement("img");
+        var img = el("img");
         img.src = src;
-        img.alt = "Imagen de " + (card.titulo || "la película");
+        img.alt = "";
         img.loading = index < 2 ? "eager" : "lazy";
         img.decoding = "async";
         poster.appendChild(img);
       }
-      var genero = String(card.genero || "").trim();
-      if (genero) {
-        var sticker = document.createElement("span");
-        sticker.className = "sticker";
-        sticker.textContent = genero;
-        poster.appendChild(sticker);
+      if (text(card.genero)) poster.appendChild(el("span", "sticker", text(card.genero)));
+
+      var body = el("div", "body");
+      body.appendChild(el("h2", null, card.titulo || "Sin título"));
+      var r = reco(card);
+      if (r) {
+        var note = el("div", "note");
+        note.appendChild(el("h3", null, "Por qué te la recomiendo"));
+        note.appendChild(el("p", "desc clamp", r));
+        body.appendChild(note);
+      } else if (text(card.sinopsis)) {
+        body.appendChild(el("p", "desc clamp", text(card.sinopsis)));
       }
-
-      var band = document.createElement("div");
-      band.className = "band";
-      band.setAttribute("aria-hidden", "true");
-
-      var body = document.createElement("div");
-      body.className = "body";
-      var h2 = document.createElement("h2");
-      h2.textContent = card.titulo || "Sin título";
-      body.appendChild(h2);
-
-      var texts = document.createElement("div");
-      texts.className = "texts";
-      texts.tabIndex = 0;
-
-      var sinopsis = String(card.sinopsis || "").trim();
-      if (sinopsis) {
-        var h3a = document.createElement("h3");
-        h3a.textContent = "Sinopsis";
-        var ps = document.createElement("p");
-        ps.className = "desc";
-        ps.textContent = sinopsis;
-        texts.appendChild(h3a);
-        texts.appendChild(ps);
-        if (/^https:\/\/es\.wikipedia\.org\/wiki\//.test(card.fuente || "")) {
-          var src2 = document.createElement("a");
-          src2.className = "credit";
-          src2.href = card.fuente;
-          src2.target = "_blank";
-          src2.rel = "noopener";
-          src2.textContent = "Sinopsis basada en Wikipedia (CC BY-SA)";
-          texts.appendChild(src2);
-        }
-      }
-
-      var reco = String(card.recomendacion || card.descripcion || "").trim();
-      if (reco) {
-        var note = document.createElement("div");
-        note.className = "note";
-        var h3b = document.createElement("h3");
-        h3b.textContent = "Por qué te la recomiendo";
-        var pr = document.createElement("p");
-        pr.className = "desc";
-        pr.textContent = reco;
-        note.appendChild(h3b);
-        note.appendChild(pr);
-        texts.appendChild(note);
-      }
-      body.appendChild(texts);
+      body.appendChild(el("span", "more", "Toca para ver más ▸"));
 
       box.appendChild(poster);
+      var band = el("div", "band");
+      band.setAttribute("aria-hidden", "true");
       box.appendChild(band);
       box.appendChild(body);
-      li.appendChild(box);
-      return li;
+      slide.appendChild(box);
+
+      box.addEventListener("click", function () { openDetail(card); });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(card); }
+      });
+      return slide;
     }
 
+    // ===== Vista ampliada =====
+    function openDetail(card) {
+      var src = safeSrc(card.imagen);
+      $("d-img").hidden = !src;
+      if (src) { $("d-img").src = src; $("d-img").alt = "Imagen de " + (card.titulo || "la película"); }
+
+      var g = text(card.genero);
+      $("d-genero").hidden = !g;
+      $("d-genero").textContent = g;
+      $("d-titulo").textContent = card.titulo || "Sin título";
+
+      var r = reco(card);
+      $("d-note").hidden = !r;
+      $("d-reco").textContent = r;
+
+      var s = text(card.sinopsis);
+      $("d-sin-wrap").hidden = !s;
+      $("d-sinopsis").textContent = s;
+      var wikiOk = /^https:\/\/es\.wikipedia\.org\/wiki\//.test(card.fuente || "");
+      $("d-credit").hidden = !wikiOk;
+      if (wikiOk) $("d-credit").href = card.fuente; else $("d-credit").removeAttribute("href");
+
+      var list = $("d-plataformas");
+      list.textContent = "";
+      (Array.isArray(card.plataformas) ? card.plataformas : []).forEach(function (p) {
+        if (text(p)) list.appendChild(el("li", "chip", text(p)));
+      });
+      list.hidden = !list.children.length;
+      $("d-justwatch").href = "https://www.justwatch.com/es/buscar?q=" + encodeURIComponent(card.titulo || "");
+
+      dialog.querySelector(".detail-scroll").scrollTop = 0;
+      if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
+      document.body.classList.add("no-scroll");
+      // Para que el botón «atrás» del móvil cierre la ficha en vez de salir de la web
+      history.pushState({ detail: true }, "");
+    }
+
+    function closeDetail() {
+      if (dialog.open) dialog.close();
+    }
+    dialog.addEventListener("close", function () {
+      document.body.classList.remove("no-scroll");
+      if (history.state && history.state.detail) history.back();
+    });
+    window.addEventListener("popstate", closeDetail);
+    $("d-close").addEventListener("click", closeDetail);
+    // Tocar fuera de la ficha también la cierra
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) closeDetail(); });
+
+    // ===== Carrusel =====
     function setActive(i) {
       current = Math.max(0, Math.min(i, slides.length - 1));
       slides.forEach(function (s, n) { s.classList.toggle("is-active", n === current); });
@@ -158,7 +218,8 @@
       return best;
     }
 
-    function render(cards) {
+    function render(data) {
+      cards = data;
       track.textContent = "";
       slides = cards.map(function (c, i) { return buildSlide(c, i, cards.length); });
       slides.forEach(function (s) { track.appendChild(s); });
@@ -169,7 +230,7 @@
       }
       message.hidden = true;
       controls.hidden = false;
-      hint.hidden = slides.length < 2;
+      hint.hidden = false;
       setActive(0);
 
       var ticking = false;
@@ -180,9 +241,10 @@
       }, { passive: true });
     }
 
-    document.getElementById("prev").addEventListener("click", function () { goTo(current - 1); });
-    document.getElementById("next").addEventListener("click", function () { goTo(current + 1); });
+    $("prev").addEventListener("click", function () { goTo(current - 1); });
+    $("next").addEventListener("click", function () { goTo(current + 1); });
     track.addEventListener("keydown", function (e) {
+      if (e.target !== track) return;
       if (e.key === "ArrowRight") { e.preventDefault(); goTo(current + 1); }
       if (e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1); }
     });

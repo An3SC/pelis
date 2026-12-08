@@ -11,10 +11,10 @@ Sin backend, sin frameworks y sin build: HTML, CSS y JS servidos por GitHub Page
 
 | Archivo | Para qué sirve |
 |---|---|
-| `index.html` | Carrusel deslizable de tarjetas (solo lectura). |
+| `index.html` | Carrusel deslizable: cada tarjeta muestra la recomendación; al tocarla se abre la ficha completa (sinopsis, plataformas y enlace a JustWatch) con una ✕ para cerrar. |
 | `admin.html` | Crear, editar y borrar tarjetas desde el móvil. |
 | `styles.css` | Estilo videoclub retro compartido. |
-| `cards.json` | Lista de tarjetas: `{id, titulo, genero, sinopsis, recomendacion, imagen, fuente}`. El orden de la lista es el del carrusel (las nuevas, primero). |
+| `cards.json` | Lista de tarjetas: `{id, titulo, genero, sinopsis, recomendacion, plataformas, imagen, fuente}`. El orden de la lista es el del carrusel (las nuevas, primero). |
 | `img/` | Fotos de las tarjetas (el admin sube aquí JPG de máx. 1000 px). |
 | `.nojekyll` | Le dice a Pages que publique los archivos tal cual. |
 
@@ -70,6 +70,7 @@ Comprueba el QR con la cámara del móvil antes de imprimirlo. Al ser la URL fij
 1. Abre `admin.html`, pega el token (solo la primera vez).
 2. **Nueva peli:** título, género (sale en la etiqueta amarilla de la carátula), sinopsis, por qué la recomienda y una foto → **Guardar**.
    - **🔎 Buscar sinopsis:** busca el título en Wikipedia en español; se elige la película correcta y se rellena la sinopsis, que luego se puede retocar. En la web aparece un pequeño crédito a Wikipedia (lo pide su licencia CC BY-SA).
+   - **Dónde se puede ver:** casillas con las plataformas más habituales en España y un campo para otras. El enlace «Comprobar en JustWatch» ayuda a saber cuáles marcar.
    - La foto se reduce a 1000 px y se comprime en el propio móvil antes de subirla.
 3. **Editar / Borrar** desde la lista «En la estantería».
 4. Avisos abajo: amarillo = guardando, verde = guardado, rosa = error.
