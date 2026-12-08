@@ -578,25 +578,32 @@ label.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--pi
 }
 .filter-help { margin: 0 0 10px; font-size: .85rem; color: var(--muted); }
 .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.filter-chip {
+label.filter-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
-  color: var(--card-ink);
-  background: var(--card);
-  min-height: 40px;
-}
-.filter-chip .count {
-  font-size: 1rem;
-  min-width: 22px;
-  padding: 2px 6px;
+  margin: 0;
+  min-height: 42px;
+  padding: 8px 14px 8px 10px;
+  border: 3px solid var(--card-ink);
   border-radius: 99px;
-  background: var(--card-ink);
-  color: var(--yellow);
+  background: var(--card);
+  color: var(--card-ink);
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
 }
-.filter-chip[aria-pressed="true"] { background: var(--yellow); box-shadow: 3px 3px 0 var(--pink); }
-.filter-chip[aria-pressed="true"]::before { content: "✓"; }
+label.filter-chip input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--pink);
+  cursor: pointer;
+}
+label.filter-chip:has(input:checked) { background: var(--yellow); box-shadow: 3px 3px 0 var(--pink); }
+label.filter-chip:has(input:focus-visible) { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .filter-clear { margin-top: 12px; min-height: 40px; font-size: .85rem; }
 
 /* El atributo hidden siempre gana a display: flex/inline-flex */

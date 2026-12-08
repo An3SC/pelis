@@ -292,18 +292,19 @@
       var box = $("filter-chips");
       box.textContent = "";
       names.forEach(function (g) {
-        var b = el("button", "chip filter-chip");
-        b.type = "button";
-        b.setAttribute("aria-pressed", "false");
-        b.appendChild(el("span", null, g));
-        b.appendChild(el("span", "count", String(counts[g])));
-        b.addEventListener("click", function () {
+        var lab = el("label", "filter-chip");
+        var cb = el("input");
+        cb.type = "checkbox";
+        cb.value = g;
+        cb.addEventListener("change", function () {
           var k = selected.indexOf(g);
-          if (k < 0) selected.push(g); else selected.splice(k, 1);
-          b.setAttribute("aria-pressed", k < 0 ? "true" : "false");
+          if (cb.checked && k < 0) selected.push(g);
+          if (!cb.checked && k >= 0) selected.splice(k, 1);
           applyFilter();
         });
-        box.appendChild(b);
+        lab.appendChild(cb);
+        lab.appendChild(el("span", null, g + " (" + counts[g] + ")"));
+        box.appendChild(lab);
       });
       $("filter").hidden = names.length < 2;
     }
@@ -324,7 +325,7 @@
     });
     $("filter-clear").addEventListener("click", function () {
       selected = [];
-      $("filter-chips").querySelectorAll("[aria-pressed]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+      $("filter-chips").querySelectorAll("input").forEach(function (cb) { cb.checked = false; });
       applyFilter();
     });
 
