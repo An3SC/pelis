@@ -218,6 +218,28 @@
       return best;
     }
 
+    // Ajusta cuántas líneas caben en cada tarjeta para que el texto
+    // quede siempre dentro y termine en «…»
+    function fitTexts() {
+      track.querySelectorAll(".desc.clamp").forEach(function (p) {
+        p.style.webkitLineClamp = "12";
+        p.style.lineClamp = "12";
+        p.style.maxHeight = "";
+      });
+      track.querySelectorAll(".desc.clamp").forEach(function (p) {
+        var lh = parseFloat(getComputedStyle(p).lineHeight) || 24;
+        var lines = Math.max(1, Math.floor((p.clientHeight + 2) / lh));
+        p.style.webkitLineClamp = String(lines);
+        p.style.lineClamp = String(lines);
+        p.style.maxHeight = (lines * lh) + "px";
+      });
+    }
+    var fitTimer;
+    window.addEventListener("resize", function () {
+      clearTimeout(fitTimer);
+      fitTimer = setTimeout(fitTexts, 120);
+    });
+
     function render(data) {
       cards = data;
       track.textContent = "";
@@ -232,6 +254,8 @@
       controls.hidden = false;
       hint.hidden = false;
       setActive(0);
+      fitTexts();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTexts);
 
       var ticking = false;
       track.addEventListener("scroll", function () {
