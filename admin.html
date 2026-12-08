@@ -41,12 +41,26 @@
       <form id="card-form" novalidate>
         <label for="f-titulo">Título</label>
         <input type="text" id="f-titulo" maxlength="120" required>
+        <div class="row">
+          <button class="btn secondary" type="button" id="wiki-btn">🔎 Buscar sinopsis</button>
+        </div>
+        <label for="f-genero">Género (sale en la etiqueta)</label>
+        <input type="text" id="f-genero" maxlength="24" placeholder="Comedia, Terror, Ciencia ficción…" list="generos">
+        <datalist id="generos">
+          <option value="Comedia"><option value="Drama"><option value="Terror"><option value="Ciencia ficción">
+          <option value="Acción"><option value="Aventura"><option value="Animación"><option value="Thriller">
+          <option value="Romance"><option value="Fantasía"><option value="Musical"><option value="Documental">
+        </datalist>
 
-        <label for="f-descripcion">Por qué la recomiendas</label>
-        <textarea id="f-descripcion" maxlength="1500"></textarea>
+        <ul class="list wiki-results hidden" id="wiki-results"></ul>
+        <p class="small hidden" id="wiki-msg"></p>
 
-        <label for="f-fecha">Fecha</label>
-        <input type="date" id="f-fecha" required>
+        <label for="f-sinopsis">Sinopsis</label>
+        <textarea id="f-sinopsis" maxlength="1500" placeholder="Escríbela o búscala con el botón de arriba"></textarea>
+        <p class="small hidden" id="wiki-source"></p>
+
+        <label for="f-recomendacion">Por qué la recomiendas</label>
+        <textarea id="f-recomendacion" maxlength="1500"></textarea>
 
         <label for="f-imagen">Foto o carátula</label>
         <input type="file" id="f-imagen" accept="image/*">
@@ -101,7 +115,7 @@
     var RAW = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/";
 
     var $ = function (id) { return document.getElementById(id); };
-    var state = { cards: [], editingId: null, image: null, busy: false };
+    var state = { cards: [], editingId: null, image: null, busy: false, fuente: "" };
 
     // ===== Estado / avisos =====
     var statusTimer = null;
@@ -294,20 +308,132 @@
       });
     }
 
-    // ===== Utilidades =====
-    function today() {
-      var d = new Date();
-      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    // ===== Sinopsis desde Wikipedia en español (API pública, sin claves) =====
+    var WIKI = "https://es.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&";
+    var WIKI_PAGE = "https://es.wikipedia.org/wiki/";
+
+    function wiki(params) {
+      return fetch(WIKI + params).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      });
     }
+    // Convierte HTML de Wikipedia en texto sin insertarlo nunca en la página
+    function htmlToText(html) {
+      return new DOMParser().parseFromString(html, "text/html").body.textContent || "";
+    }
+    function cleanText(t) {
+      return t.replace(/\[\d+\]|\[cita requerida\]|\[nota \d+\]/g, "")
+        .replace(/[​-‍﻿]/g, " ")
+        .replace(/\s+/g, " ").replace(/\s+([.,;:])/g, "$1").trim();
+    }
+    // Corta en un final de frase para no pasarse de largo (y destripar menos)
+    function trimSynopsis(text, max) {
+      if (text.length <= max) return text;
+      var cut = text.slice(0, max);
+      var end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("."));
+      return end > max * 0.4 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, "") + "…";
+    }
+
+    function wikiSearch(title) {
+      return wiki("action=query&list=search&srlimit=6&srsearch=" + encodeURIComponent(title + " película"))
+        .then(function (d) { return (d.query && d.query.search) || []; });
+    }
+
+    function wikiSynopsis(page) {
+      var p = "page=" + encodeURIComponent(page) + "&redirects=1";
+      return wiki("action=parse&prop=sections&" + p).then(function (d) {
+        var secs = (d.parse && d.parse.sections) || [];
+        var sec = secs.find(function (s) { return /^(sinopsis|argumento|trama|resumen|historia)\b/i.test(s.line); });
+        if (!sec) return null;
+        return wiki("action=parse&prop=text&disabletoc=1&disableeditsection=1&section=" + sec.index + "&" + p)
+          .then(function (d2) {
+            var doc = new DOMParser().parseFromString(d2.parse.text, "text/html");
+            var paras = Array.prototype.map.call(doc.querySelectorAll(".mw-parser-output > p"), function (el) {
+              el.querySelectorAll("sup, style").forEach(function (x) { x.remove(); });
+              return cleanText(el.textContent);
+            }).filter(function (t) { return t.length > 40; });
+            var text = "";
+            for (var i = 0; i < paras.length && text.length < 350; i++) text += (text ? " " : "") + paras[i];
+            return text || null;
+          });
+      }).then(function (text) {
+        if (text) return text;
+        // Sin sección de argumento: usamos la introducción del artículo
+        return wiki("action=query&prop=extracts&exintro=1&explaintext=1&titles=" + encodeURIComponent(page) + "&redirects=1")
+          .then(function (d) {
+            var pg = d.query && d.query.pages && d.query.pages[0];
+            return pg && pg.extract ? cleanText(pg.extract) : "";
+          });
+      }).then(function (text) { return trimSynopsis(text, 700); });
+    }
+
+    function showWikiMsg(text) {
+      $("wiki-msg").textContent = text;
+      $("wiki-msg").classList.toggle("hidden", !text);
+    }
+    function setSource(url) {
+      state.fuente = url || "";
+      $("wiki-source").textContent = url ? "Sinopsis de Wikipedia (puedes retocarla)." : "";
+      $("wiki-source").classList.toggle("hidden", !url);
+    }
+
+    $("wiki-btn").addEventListener("click", function () {
+      var title = $("f-titulo").value.trim();
+      var list = $("wiki-results");
+      list.textContent = "";
+      list.classList.add("hidden");
+      if (!title) { showWikiMsg("Escribe primero el título."); $("f-titulo").focus(); return; }
+      showWikiMsg("Buscando en Wikipedia…");
+      wikiSearch(title).then(function (results) {
+        if (!results.length) { showWikiMsg("No he encontrado nada. Prueba con el título original o escríbela tú."); return; }
+        showWikiMsg("¿Cuál es? Toca la buena:");
+        results.forEach(function (r) {
+          var li = document.createElement("li");
+          li.className = "item";
+          var info = document.createElement("div");
+          info.className = "info";
+          var strong = document.createElement("strong");
+          strong.textContent = r.title;
+          var span = document.createElement("span");
+          span.className = "snippet";
+          span.textContent = cleanText(htmlToText(r.snippet || ""));
+          info.appendChild(strong);
+          info.appendChild(span);
+          var pick = document.createElement("button");
+          pick.type = "button";
+          pick.className = "btn";
+          pick.textContent = "Esta";
+          pick.addEventListener("click", function () {
+            showWikiMsg("Trayendo la sinopsis de «" + r.title + "»…");
+            list.classList.add("hidden");
+            wikiSynopsis(r.title).then(function (text) {
+              if (!text) { showWikiMsg("Ese artículo no tiene sinopsis. Prueba con otro o escríbela tú."); list.classList.remove("hidden"); return; }
+              var box = $("f-sinopsis");
+              if (box.value.trim() && !confirm("¿Sustituir la sinopsis que ya hay escrita?")) { showWikiMsg(""); return; }
+              box.value = text;
+              setSource(WIKI_PAGE + encodeURIComponent(r.title.replace(/ /g, "_")));
+              showWikiMsg("");
+              list.textContent = "";
+            }).catch(function () { showWikiMsg("No he podido conectar con Wikipedia. Inténtalo otra vez."); });
+          });
+          li.appendChild(info);
+          li.appendChild(pick);
+          list.appendChild(li);
+        });
+        list.classList.remove("hidden");
+      }).catch(function () { showWikiMsg("No he podido conectar con Wikipedia. Inténtalo otra vez."); });
+    });
+
+    // Si se borra la sinopsis a mano, ya no es de Wikipedia
+    $("f-sinopsis").addEventListener("input", function () {
+      if (!this.value.trim()) setSource("");
+    });
+
+    // ===== Utilidades =====
     function newId() {
       if (window.crypto && crypto.randomUUID) return crypto.randomUUID().slice(0, 8);
       return Math.random().toString(36).slice(2, 10);
-    }
-    function formatDate(iso) {
-      var p = String(iso || "").split("-");
-      if (p.length !== 3) return "";
-      var d = new Date(+p[0], +p[1] - 1, +p[2]);
-      return isNaN(d) ? "" : d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
     }
     function setThumb(img, path) {
       if (!/^img\/[\w.\-]+$/.test(path || "")) return;
@@ -320,9 +446,7 @@
     function renderList() {
       var list = $("list");
       list.textContent = "";
-      var cards = state.cards.slice().sort(function (a, b) {
-        return String(b.fecha || "").localeCompare(String(a.fecha || ""));
-      });
+      var cards = state.cards.slice();
       $("list-msg").textContent = cards.length
         ? cards.length + (cards.length === 1 ? " peli" : " pelis") + " en la web."
         : "Aún no hay ninguna peli. ¡Añade la primera!";
@@ -341,7 +465,8 @@
         var strong = document.createElement("strong");
         strong.textContent = card.titulo || "Sin título";
         var span = document.createElement("span");
-        span.textContent = formatDate(card.fecha);
+        span.className = "snippet";
+        span.textContent = (card.genero ? card.genero + " · " : "") + (card.recomendacion || card.descripcion || card.sinopsis || "");
         info.appendChild(strong);
         info.appendChild(span);
 
@@ -383,7 +508,10 @@
       state.editingId = null;
       state.image = null;
       $("card-form").reset();
-      $("f-fecha").value = today();
+      setSource("");
+      showWikiMsg("");
+      $("wiki-results").textContent = "";
+      $("wiki-results").classList.add("hidden");
       $("form-title").textContent = "Nueva peli";
       $("save-btn").textContent = "Guardar";
       $("cancel-btn").classList.add("hidden");
@@ -397,8 +525,10 @@
       resetForm();
       state.editingId = id;
       $("f-titulo").value = card.titulo || "";
-      $("f-descripcion").value = card.descripcion || "";
-      $("f-fecha").value = card.fecha || today();
+      $("f-sinopsis").value = card.sinopsis || "";
+      $("f-genero").value = card.genero || "";
+      $("f-recomendacion").value = card.recomendacion || card.descripcion || "";
+      setSource(card.fuente || "");
       $("form-title").textContent = "Editar peli";
       $("save-btn").textContent = "Guardar cambios";
       $("cancel-btn").classList.remove("hidden");
@@ -433,8 +563,10 @@
       if (state.busy) return;
 
       var titulo = $("f-titulo").value.trim();
-      var descripcion = $("f-descripcion").value.trim();
-      var fecha = $("f-fecha").value || today();
+      var sinopsis = $("f-sinopsis").value.trim();
+      var genero = $("f-genero").value.trim();
+      var recomendacion = $("f-recomendacion").value.trim();
+      var fuente = sinopsis ? state.fuente : "";
       var editingId = state.editingId;
       var image = state.image;
 
@@ -460,11 +592,18 @@
             if (!card) throw ApiError(-1, "Esa peli ya no existe (quizá la borraron desde otro móvil).");
             oldImage = card.imagen;
             card.titulo = titulo;
-            card.descripcion = descripcion;
-            card.fecha = fecha;
+            card.sinopsis = sinopsis;
+            if (genero) card.genero = genero; else delete card.genero;
+            card.recomendacion = recomendacion;
+            if (fuente) card.fuente = fuente; else delete card.fuente;
+            delete card.descripcion;   // campos del formato antiguo
+            delete card.fecha;
             if (newPath) card.imagen = newPath;
           } else {
-            cards.push({ id: id, titulo: titulo, descripcion: descripcion, imagen: newPath, fecha: fecha });
+            var nueva = { id: id, titulo: titulo, sinopsis: sinopsis, recomendacion: recomendacion, imagen: newPath };
+            if (genero) nueva.genero = genero;
+            if (fuente) nueva.fuente = fuente;
+            cards.unshift(nueva);   // las nuevas, las primeras del carrusel
           }
           return cards;
         }, (editingId ? "Editar: " : "Nueva peli: ") + titulo);

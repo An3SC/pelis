@@ -44,15 +44,6 @@
     var slides = [];
     var current = 0;
 
-    function formatDate(iso) {
-      if (!iso) return "";
-      var parts = String(iso).split("-");
-      if (parts.length !== 3) return "";
-      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      if (isNaN(d)) return "";
-      return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
-    }
-
     // Solo rutas del propio repo o https: nada de javascript:, data:, etc.
     function safeSrc(src) {
       src = String(src || "");
@@ -81,11 +72,11 @@
         img.decoding = "async";
         poster.appendChild(img);
       }
-      var date = formatDate(card.fecha);
-      if (date) {
+      var genero = String(card.genero || "").trim();
+      if (genero) {
         var sticker = document.createElement("span");
         sticker.className = "sticker";
-        sticker.textContent = date;
+        sticker.textContent = genero;
         poster.appendChild(sticker);
       }
 
@@ -97,11 +88,46 @@
       body.className = "body";
       var h2 = document.createElement("h2");
       h2.textContent = card.titulo || "Sin título";
-      var p = document.createElement("p");
-      p.className = "desc";
-      p.textContent = card.descripcion || "";
       body.appendChild(h2);
-      body.appendChild(p);
+
+      var texts = document.createElement("div");
+      texts.className = "texts";
+      texts.tabIndex = 0;
+
+      var sinopsis = String(card.sinopsis || "").trim();
+      if (sinopsis) {
+        var h3a = document.createElement("h3");
+        h3a.textContent = "Sinopsis";
+        var ps = document.createElement("p");
+        ps.className = "desc";
+        ps.textContent = sinopsis;
+        texts.appendChild(h3a);
+        texts.appendChild(ps);
+        if (/^https:\/\/es\.wikipedia\.org\/wiki\//.test(card.fuente || "")) {
+          var src2 = document.createElement("a");
+          src2.className = "credit";
+          src2.href = card.fuente;
+          src2.target = "_blank";
+          src2.rel = "noopener";
+          src2.textContent = "Sinopsis basada en Wikipedia (CC BY-SA)";
+          texts.appendChild(src2);
+        }
+      }
+
+      var reco = String(card.recomendacion || card.descripcion || "").trim();
+      if (reco) {
+        var note = document.createElement("div");
+        note.className = "note";
+        var h3b = document.createElement("h3");
+        h3b.textContent = "Por qué te la recomiendo";
+        var pr = document.createElement("p");
+        pr.className = "desc";
+        pr.textContent = reco;
+        note.appendChild(h3b);
+        note.appendChild(pr);
+        texts.appendChild(note);
+      }
+      body.appendChild(texts);
 
       box.appendChild(poster);
       box.appendChild(band);
@@ -134,7 +160,6 @@
 
     function render(cards) {
       track.textContent = "";
-      cards.sort(function (a, b) { return String(b.fecha || "").localeCompare(String(a.fecha || "")); });
       slides = cards.map(function (c, i) { return buildSlide(c, i, cards.length); });
       slides.forEach(function (s) { track.appendChild(s); });
 

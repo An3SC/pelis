@@ -147,7 +147,7 @@ body {
 
 .vhs .poster {
   position: relative;
-  flex: 1 1 55%;
+  flex: 1 1 48%;
   min-height: 0;
   background: var(--card-ink);
 }
@@ -179,7 +179,7 @@ body {
   box-shadow: 3px 3px 0 rgba(0,0,0,.35);
 }
 .vhs .body {
-  flex: 1 1 45%;
+  flex: 1 1 52%;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -193,14 +193,43 @@ body {
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+.vhs .texts {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
+.vhs h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 1.2rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #8a2d73;
+}
 .vhs .desc {
   margin: 0;
-  font-size: 1rem;
+  font-size: .98rem;
   line-height: 1.45;
-  overflow-y: auto;
   white-space: pre-line;
-  padding-right: 4px;
 }
+.vhs .credit {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: .75rem;
+  color: #6b5a80;
+}
+.vhs .note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: #ffe98a;
+  border: 2px dashed var(--card-ink);
+  border-radius: 8px;
+  transform: rotate(-.6deg);
+}
+.vhs .note h3 { color: var(--card-ink); }
 
 .controls {
   display: flex;
@@ -361,3 +390,22 @@ input[type="file"] { font-size: 16px; color: var(--ink); max-width: 100%; }
 
 .small { font-size: .9rem; color: var(--muted); }
 .hidden { display: none !important; }
+
+/* Textos cortos en listas del admin */
+.item .info .snippet {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: .85rem;
+  line-height: 1.35;
+}
+.wiki-results {
+  margin-top: 12px;
+  padding: 4px 12px;
+  background: rgba(46, 230, 255, .08);
+  border: 2px solid var(--cyan);
+  border-radius: 10px;
+}
+.wiki-results .btn { min-height: 40px; padding: 6px 14px; font-size: .85rem; flex: none; }

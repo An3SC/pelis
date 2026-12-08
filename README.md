@@ -14,7 +14,7 @@ Sin backend, sin frameworks y sin build: HTML, CSS y JS servidos por GitHub Page
 | `index.html` | Carrusel deslizable de tarjetas (solo lectura). |
 | `admin.html` | Crear, editar y borrar tarjetas desde el móvil. |
 | `styles.css` | Estilo videoclub retro compartido. |
-| `cards.json` | Lista de tarjetas: `{id, titulo, descripcion, imagen, fecha}`. |
+| `cards.json` | Lista de tarjetas: `{id, titulo, genero, sinopsis, recomendacion, imagen, fuente}`. El orden de la lista es el del carrusel (las nuevas, primero). |
 | `img/` | Fotos de las tarjetas (el admin sube aquí JPG de máx. 1000 px). |
 | `.nojekyll` | Le dice a Pages que publique los archivos tal cual. |
 
@@ -68,8 +68,9 @@ Comprueba el QR con la cámara del móvil antes de imprimirlo. Al ser la URL fij
 ## Cómo usa Amanda el admin
 
 1. Abre `admin.html`, pega el token (solo la primera vez).
-2. **Nueva peli:** título, por qué la recomienda, fecha y una foto → **Guardar**.
-   La foto se reduce a 1000 px y se comprime en el propio móvil antes de subirla.
+2. **Nueva peli:** título, género (sale en la etiqueta amarilla de la carátula), sinopsis, por qué la recomienda y una foto → **Guardar**.
+   - **🔎 Buscar sinopsis:** busca el título en Wikipedia en español; se elige la película correcta y se rellena la sinopsis, que luego se puede retocar. En la web aparece un pequeño crédito a Wikipedia (lo pide su licencia CC BY-SA).
+   - La foto se reduce a 1000 px y se comprime en el propio móvil antes de subirla.
 3. **Editar / Borrar** desde la lista «En la estantería».
 4. Avisos abajo: amarillo = guardando, verde = guardado, rosa = error.
    Tras guardar, la web pública tarda 1–2 minutos en actualizarse.
@@ -80,6 +81,7 @@ Comprueba el QR con la cámara del móvil antes de imprimirlo. Al ser la URL fij
 - Cada guardado lee primero la versión actual y envía su `sha`. Si otra persona guardó a la vez (conflicto 409/422), se vuelve a leer y se reintenta automáticamente; si sigue fallando, se avisa.
 - Al cambiar la foto de una tarjeta o borrarla, la imagen antigua también se borra de `img/`.
 - La web pública lee `cards.json` desde Pages con `?v=<hora>` y `cache: "no-store"` para evitar la caché.
+- La sinopsis se pide a la API pública de Wikipedia (`es.wikipedia.org/w/api.php`, sin claves). No se usa FilmAffinity porque no tiene API y bloquea las peticiones desde otras webs.
 - Todo el texto se pinta con `textContent` (nunca `innerHTML`).
 
 ## Probar en local
