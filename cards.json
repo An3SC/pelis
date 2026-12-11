@@ -1,5 +1,17 @@
 [
   {
+    "id": "f1f5e34a",
+    "titulo": "Hedwig and the angry inch",
+    "sinopsis": "Hedwig, una persona joven en Alemania del Este, se somete a una operación de cambio de sexo para casarse con un soldado americano y huir de Alemania del Este. La vaginoplastia resulta fallida, por lo que queda con una herida a la que apoda the angry inch (\"la pulgada irritada\"). Después de que su marido la deja por otro hombre, Hedwig decide reinventarse como estrella de rock, arma a la banda The Angry Inch y salen de gira. En uno de los conciertos, Hedwig conoce a Tommy, quien se convierte en su pareja, aunque él busca ser su colaborador para robar su música.",
+    "recomendacion": "Una fantasía de película. Creativa, divertida y de esas que te toca el corazón.\nZeus os partió en dos y la facultad de Historia os unió.",
+    "imagen": "img/f1f5e34a-1797016312163.jpg",
+    "genero": "Musical/ Drama",
+    "plataformas": [
+      "Filmin"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/Hedwig_and_the_Angry_Inch_(pel%C3%ADcula)"
+  },
+  {
     "id": "693e9949",
     "titulo": "Lucky",
     "sinopsis": "La historia se centra en el viaje espiritual de un hombre ateo de 90 años. Habiendo sobrevivido más que sus contemporáneos, Lucky se encuentra en el tramo final de su vida, donde se verá impulsado a un viaje de autodescubrimiento cuyo objetivo final es la iluminación.",
