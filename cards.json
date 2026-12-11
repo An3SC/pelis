@@ -1,5 +1,16 @@
 [
   {
+    "id": "05fd53a0",
+    "titulo": "La zona de interés",
+    "sinopsis": "En 1943, Rudolf Höss, comandante del campo de concentración de Auschwitz, vive con su esposa Hedwig y sus cinco hijos en una casa idílica junto al mismo. Cuando no está en ejercicio de sus funciones, Höss es un padre amoroso que lleva a los niños a pasear, nadar y pescar, y Hedwig dedica tiempo a cuidar el jardín. Los sirvientes se encargan de las tareas del hogar y las pertenencias de los prisioneros se entregan a la familia. Más allá del muro del jardín se oyen disparos, gritos y sonidos de trenes y hornos.",
+    "recomendacion": "Porque es otra versión de la tragedia de los campos de concentración: la del enemigo que vive al lado. Como un vecino molesto, vaya.",
+    "imagen": "img/05fd53a0-1797007753738.jpg",
+    "plataformas": [
+      "Filmin"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/The_Zone_of_Interest"
+  },
+  {
     "id": "3bebc569",
     "titulo": "El maestro que prometió el mar",
     "sinopsis": "Antoni Benaiges (Enric Auquer), un maestro de Tarragona, es destinado a la escuela pública de Bañuelos de Bureba, un pequeño pueblo de la provincia de Burgos. Gracias a un método de enseñanza pionero y revolucionario para la época, comienza a transformar la vida de sus alumnos, pero también la del lugar, algo que no siempre resulta del agrado de todos.",
