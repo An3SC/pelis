@@ -1,5 +1,17 @@
 [
   {
+    "id": "5d912ff2",
+    "titulo": "Perros de paja",
+    "sinopsis": "David Sumner, un profesor estadounidense, y su esposa Amy se trasladan a la villa natal de ella en medio de la campiña inglesa, en el pueblo de Wakely, en Cornualles, buscando huir de la violencia inherente a su país de origen. Pero sus vecinos, aparentemente pacíficos, comienzan a tener comportamientos extremadamente violentos hacia ellos, desatando una impresionante venganza por parte de Sumner.",
+    "recomendacion": "Porque tener unos vecinos tocacojones es lo peor que os puede tocar, pero ante eso hay que ser más civilizados que ellos, ¿no?",
+    "imagen": "img/5d912ff2-1797015676046.jpg",
+    "genero": "Drama y suspense",
+    "plataformas": [
+      "Filmin"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/Perros_de_paja_(pel%C3%ADcula)"
+  },
+  {
     "id": "90f5f6e7",
     "titulo": "Licorice Pizza",
     "sinopsis": "Alana Kane y Gary Valentine se conocen en el Valle de San Fernando en 1973. Ella es una joven veinteañera. Él, un adolescente emprendedor y decidido. Ambos quedan y navegan entre la amistad, la atracción y los vaivenes de la juventud. Es una historia nostálgica sobre el crecimiento, los sueños y el caos del primer amor.",
