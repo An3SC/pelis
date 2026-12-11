@@ -1,5 +1,17 @@
 [
   {
+    "id": "c9f3b831",
+    "titulo": "El hombre que mató a Don Quijote",
+    "sinopsis": "El hombre que mató a Don Quijote cuenta la historia de un anciano engañado convencido de que es Don Quijote y que confunde a Toby, un ejecutivo publicitario, con su fiel escudero, Sancho Panza. La pareja se embarca en un viaje extraño, con saltos hacia atrás y adelante en el tiempo, entre el siglo XXI y el siglo XVII. Poco a poco, tanto Toby como el famoso caballero, se van contagiando de ese mundo ilusorio, siendo incapaces de separar ficción de realidad.",
+    "recomendacion": "Una película que le llevó nada más y nada menos que 25 años a su director grabarla. Una actualización del clásico más clásico de nuestra literatura patria. Porque hay que ser don Quijote en un mundo cada día más decadente y carente de valores.",
+    "imagen": "img/c9f3b831-1797017952577.jpg",
+    "genero": "Drama",
+    "plataformas": [
+      "Prime Video"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/El_hombre_que_mat%C3%B3_a_Don_Quijote"
+  },
+  {
     "id": "50b3b8af",
     "titulo": "El hombre de mimbre",
     "sinopsis": "El sargento de policía Neil Howie recibe una carta anónima que solicita su presencia en Summerisle, una remota isla ubicada en el archipiélago de las Hébridas, que se caracteriza por su abundante producción de frutas. El caso que debe resolver dice tener relación con la desaparición de una niña llamada Rowan Morrison, quien llevaba algunos meses perdida en la isla.",
