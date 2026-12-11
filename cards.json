@@ -1,5 +1,17 @@
 [
   {
+    "id": "693e9949",
+    "titulo": "Lucky",
+    "sinopsis": "La historia se centra en el viaje espiritual de un hombre ateo de 90 años. Habiendo sobrevivido más que sus contemporáneos, Lucky se encuentra en el tramo final de su vida, donde se verá impulsado a un viaje de autodescubrimiento cuyo objetivo final es la iluminación.",
+    "recomendacion": "La vejez, el sentido de la vida, ser buena persona... \nUna reflexión desde la tercera edad sobre la muerte y cómo disfrutar la vida.",
+    "imagen": "img/693e9949-1797016077437.jpg",
+    "genero": "Drama",
+    "plataformas": [
+      "Filmin"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/Lucky_(pel%C3%ADcula_de_2017)"
+  },
+  {
     "id": "0e8effd4",
     "titulo": "La llegada",
     "sinopsis": "Doce naves extraterrestres de más de 500 metros de altura han llegado a la Tierra, situándose en diversos puntos del planeta. La respetada experta en lingüística Louise Banks (Amy Adams) es entonces requerida por el Gobierno de los Estados Unidos con el fin de descifrar y traducir el mensaje que los extraterrestres intentan transmitir a la humanidad.",
