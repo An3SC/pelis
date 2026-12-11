@@ -1,5 +1,17 @@
 [
   {
+    "id": "177780e0",
+    "titulo": "Fallen leaves",
+    "sinopsis": "Ansa es soltera y vive en Helsinki. Trabaja en un supermercado con contrato de cero horas, reponiendo los estantes; luego clasifica el plástico reciclable. Una noche se encuentra accidentalmente con el igualmente solitario trabajador Holappa, un alcohólico. Contra todo pronóstico y malentendidos, intentan construir una relación. Como resultado, Holappa logra controlar su adicción al alcohol.",
+    "recomendacion": "Esta película la vimos el día de mi cumple en el cine hará unos años. Una fantasía. Pocas palabras, pero mucha clase obrera y amor aséptico.",
+    "imagen": "img/177780e0-1797010808138.jpg",
+    "genero": "Drama",
+    "plataformas": [
+      "Filmin"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/Hojas_de_oto%C3%B1o_(Kaurism%C3%A4ki)"
+  },
+  {
     "id": "06d0bedd",
     "titulo": "Arrugas",
     "sinopsis": "Arrugas es una película de animación española dirigida por Ignacio Ferreras y basada en la novela gráfica Arrugas de Paco Roca. La historia está ambientada en una casa de retiro y gira en torno a la amistad entre dos hombres de edad avanzada, uno de ellos en las primeras etapas de la enfermedad de Alzheimer.",
