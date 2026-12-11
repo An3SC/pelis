@@ -1,5 +1,17 @@
 [
   {
+    "id": "e38405ea",
+    "titulo": "El hombre del norte",
+    "sinopsis": "El hombre del norte (título original en inglés: The Northman) es una película de suspenso y drama histórico épico estadounidense-británica dirigida por Robert Eggers, con un guion coescrito por el poeta y novelista islandés Sjón. Ambientada a principios del siglo x en Islandia, está protagonizada por Alexander Skarsgård como el príncipe vikingo Amleth, junto a Nicole Kidman, Anya Taylor-Joy, Björk, Ralph Ineson, Ethan Hawke y Willem Dafoe. La trama sigue al personaje de Amleth, quien emprende una misión vengativa después del asesinato de su padre. El estreno de la película fue el 28 de marzo de 2022, de la mano de la productora cinematográfica independiente Focus Features.",
+    "recomendacion": "Robert Eggers es el mejor. Islandia, siglo X. En esta película retoma el drama de Hamlet y su historia, que es el drama de Hijos de la Anarquía y cada día el de más gente. \nPros: Alexander Skarsgård enseña los abs.",
+    "imagen": "img/e38405ea-1797013425517.jpg",
+    "genero": "Acción y drama",
+    "plataformas": [
+      "Alquiler o compra"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/El_hombre_del_norte"
+  },
+  {
     "id": "b7c385e7",
     "titulo": "Compartimento nº6",
     "sinopsis": "Laura, una joven universitaria finlandesa toma un tren hacia Moscú para ir al yacimiento arqueológico de Múrmansk. Allí tendrá que compartir su compartimento con un desconocido, Ljoha que es un minero ruso camino a su nuevo trabajo. Esta convivencia y unos encuentros improbables durante el viaje en tren, unirán poco a poco a estos dos seres completamente opuestos.",
