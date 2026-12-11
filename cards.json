@@ -1,5 +1,18 @@
 [
   {
+    "id": "b11adb53",
+    "titulo": "Barbarian",
+    "sinopsis": "Una joven que viaja a Detroit para una entrevista de trabajo alquila una casa para pernoctar. Pero cuando llega a altas horas de la noche, descubre que la casa está doblemente reservada y que un extraño hombre ya se está quedando allí. En contra de su buen juicio, decide pasar la noche allí, pero pronto descubre que hay mucho más que temer que un invitado inesperado.",
+    "recomendacion": "Una peli chulísima donde nada es lo que parece. ¿Pesadilla airbnb? ¿Violencia sexual? ¿Especulación inmobiliaria? Cualquiera de las posibilidades... terrorífica.",
+    "imagen": "img/b11adb53-1797012250462.jpg",
+    "genero": "Terror",
+    "plataformas": [
+      "Alquiler o compra",
+      "Fubo"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/Barbarian_(pel%C3%ADcula)"
+  },
+  {
     "id": "43fc8fe9",
     "titulo": "El club del odio",
     "sinopsis": "El thriller, que se desarrolla en tiempo real, sigue una sola tarde en la vida de una profesora de primaria mientras organiza una reunión de mujeres con ideas afines. Cuando el grupo se dirige a casa, la profesora se encuentra con una mujer de su pasado, lo que da lugar a una volátil cadena de acontecimientos.",
