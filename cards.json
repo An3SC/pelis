@@ -1,5 +1,19 @@
 [
   {
+    "id": "9ef13b65",
+    "titulo": "This is England",
+    "sinopsis": "Esta película ambientada en la Inglaterra de 1982, época de la Guerra de las Malvinas, muestra a un joven de 11 años llamado Shaun (Thomas Turgoose) que después de perder a su padre en la guerra cambia de ciudad. El chico no se adapta a esta nueva ciudad. Al principio de la película, pelea con otro alumno de su colegio después de que hizo comentarios despectivos sobre su ropa (los pantalones) y por hacer un chiste sobre la muerte de su padre. Shaun después conoce a una banda de jóvenes skinheads encabezada por Woody (Joe Gilgun), que el día de dicha pelea le intenta subir el ánimo, hasta que acaba integrado a ellos.",
+    "recomendacion": "Porque es un clásico y muestra muy bien la línea entre la ideología y el fanatismo. Antifascistas en Inglaterra con un acento delicioso.",
+    "imagen": "img/9ef13b65-1797008786047.jpg",
+    "genero": "Drama",
+    "plataformas": [
+      "Prime Video",
+      "Movistar Plus+",
+      "Filmin"
+    ],
+    "fuente": "https://es.wikipedia.org/wiki/This_Is_England"
+  },
+  {
     "id": "aa86e52e",
     "titulo": "Sala de profesores",
     "sinopsis": "Carla Nowak es una joven profesora de matemáticas y educación física que comienza a trabajar en una escuela secundaria alemana. Entusiasta y comprometida con su profesión, intenta establecer una relación de confianza con sus alumnos y mantener un ambiente de respeto dentro del aula. Sin embargo, pronto se ve involucrada en una serie de conflictos relacionados con una sucesión de robos ocurridos en el establecimiento.",
